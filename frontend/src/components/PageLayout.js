@@ -38,6 +38,8 @@ export default function PageLayout({
       if (segment === 'applications') label = 'Applications';
       if (segment === 'maintenance') label = 'Maintenance';
       if (segment === 'users') label = 'Users';
+      if (segment === 'observations') label = 'Observations';
+      if (segment === 'fields') label = 'Fields';
       
       breadcrumbs.push({
         label,
@@ -211,6 +213,226 @@ export function CardLayout({
   );
 }
 
+// Standardized content card for consistent layout
+export function ContentCard({ 
+  children, 
+  title,
+  subtitle,
+  actions,
+  sx = {},
+  elevation = 1
+}) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
+  return (
+    <Paper 
+      elevation={elevation} 
+      sx={{ 
+        p: { xs: 2, sm: 3, md: 4 }, 
+        mb: { xs: 3, sm: 4 },
+        borderRadius: { xs: 12, sm: 16 },
+        ...sx
+      }}
+    >
+      {(title || actions) && (
+        <Box sx={{ 
+          display: 'flex', 
+          justifyContent: 'space-between', 
+          alignItems: 'flex-start',
+          flexDirection: { xs: 'column', sm: 'row' },
+          gap: { xs: 2, sm: 3 },
+          mb: { xs: 2, sm: 3 }
+        }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            {title && (
+              <Typography 
+                variant="h6" 
+                component="h3" 
+                sx={{ 
+                  fontWeight: 600,
+                  color: 'text.primary',
+                  mb: subtitle ? 1 : 0,
+                  fontSize: { xs: '1rem', sm: '1.125rem', md: '1.25rem' }
+                }}
+              >
+                {title}
+              </Typography>
+            )}
+            {subtitle && (
+              <Typography 
+                variant="body2" 
+                color="text.secondary"
+                sx={{ 
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
+                  lineHeight: 1.5
+                }}
+              >
+                {subtitle}
+              </Typography>
+            )}
+          </Box>
+          {actions && (
+            <Box sx={{ 
+              display: 'flex', 
+              gap: 1, 
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: { xs: 'flex-start', sm: 'flex-end' },
+              width: { xs: '100%', sm: 'auto' }
+            }}>
+              {actions}
+            </Box>
+          )}
+        </Box>
+      )}
+      {children}
+    </Paper>
+  );
+}
+
+// Standardized data card for consistent item display
+export function DataCard({ 
+  children, 
+  icon: Icon,
+  title,
+  subtitle,
+  chips = [],
+  actions,
+  sx = {},
+  elevation = 2
+}) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
+  return (
+    <Paper 
+      elevation={elevation} 
+      sx={{ 
+        p: { xs: 2, sm: 2.5, md: 3 },
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        borderRadius: { xs: 12, sm: 16 },
+        transition: 'all 0.2s ease-in-out',
+        '&:hover': {
+          transform: 'translateY(-2px)',
+          boxShadow: theme.shadows[8],
+        },
+        ...sx
+      }}
+    >
+      <Box sx={{ flexGrow: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+          {Icon && <Icon sx={{ mr: 1, color: 'primary.main' }} />}
+          <Typography 
+            variant="h6" 
+            component="h3" 
+            sx={{ 
+              fontWeight: 600,
+              fontSize: { xs: '1rem', sm: '1.125rem' },
+              lineHeight: 1.3
+            }}
+          >
+            {title}
+          </Typography>
+        </Box>
+        
+        {subtitle && (
+          <Typography 
+            variant="body2" 
+            color="text.secondary" 
+            sx={{ 
+              mb: 2,
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              lineHeight: 1.5
+            }}
+          >
+            {subtitle}
+          </Typography>
+        )}
+        
+        {chips.length > 0 && (
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+            {chips.map((chip, index) => (
+              <Chip
+                key={index}
+                label={chip.label}
+                color={chip.color || 'default'}
+                size="small"
+                variant={chip.variant || 'outlined'}
+                icon={chip.icon}
+              />
+            ))}
+          </Box>
+        )}
+        
+        {children}
+      </Box>
+      
+      {actions && (
+        <Box sx={{ 
+          display: 'flex', 
+          justifyContent: 'space-around', 
+          mt: 'auto', 
+          pt: 2,
+          borderTop: `1px solid ${theme.palette.divider}`
+        }}>
+          {actions}
+        </Box>
+      )}
+    </Paper>
+  );
+}
+
+// Standardized empty state component
+export function EmptyState({ 
+  icon: Icon,
+  title,
+  description,
+  action,
+  sx = {}
+}) {
+  return (
+    <Box sx={{ 
+      textAlign: 'center', 
+      py: 4,
+      ...sx
+    }}>
+      {Icon && (
+        <Icon sx={{ 
+          fontSize: 64, 
+          color: 'text.secondary', 
+          mb: 2 
+        }} />
+      )}
+      <Typography 
+        variant="h6" 
+        color="text.secondary" 
+        gutterBottom
+        sx={{ 
+          fontSize: { xs: '1rem', sm: '1.125rem' },
+          fontWeight: 600
+        }}
+      >
+        {title}
+      </Typography>
+      <Typography 
+        variant="body2" 
+        color="text.secondary"
+        sx={{ 
+          fontSize: { xs: '0.875rem', sm: '1rem' },
+          lineHeight: 1.5,
+          mb: action ? 2 : 0
+        }}
+      >
+        {description}
+      </Typography>
+      {action && action}
+    </Box>
+  );
+}
+
 // Mobile-optimized table component that switches to cards on mobile
 export function ResponsiveTable({ 
   data, 
@@ -235,11 +457,10 @@ export function ResponsiveTable({
 
   if (!data || data.length === 0) {
     return (
-      <Box sx={{ textAlign: 'center', py: 4 }}>
-        <Typography variant="body2" color="text.secondary">
-          {emptyMessage}
-        </Typography>
-      </Box>
+      <EmptyState 
+        title="No data found"
+        description={emptyMessage}
+      />
     );
   }
 
@@ -251,7 +472,7 @@ export function ResponsiveTable({
             {mobileCardRenderer ? (
               mobileCardRenderer(item, index)
             ) : (
-              <CardLayout>
+              <DataCard>
                 <Box>
                   {columns.map((column) => (
                     <Box key={column.key} sx={{ mb: 1 }}>
@@ -264,7 +485,7 @@ export function ResponsiveTable({
                     </Box>
                   ))}
                 </Box>
-              </CardLayout>
+              </DataCard>
             )}
           </Grid>
         ))}

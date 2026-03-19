@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   AppBar,
   Toolbar,
@@ -6,9 +7,6 @@ import {
   Button,
   IconButton,
   Box,
-  Menu,
-  MenuItem,
-  Chip,
   Drawer,
   List,
   ListItem,
@@ -16,441 +14,312 @@ import {
   ListItemText,
   Divider,
   useTheme,
-  useMediaQuery
+  useMediaQuery,
+  Avatar,
+  Menu,
+  MenuItem,
+  Chip
 } from '@mui/material';
 import {
   Menu as MenuIcon,
-  Dashboard as DashboardIcon,
-  Home as FarmIcon,
-  DirectionsCar as VehicleIcon,
-  Agriculture as CropIcon,
-  Inventory as InputIcon,
-  Assignment as ApplicationIcon,
-  Map as FieldIcon,
-  Notifications as NotificationsIcon,
-  BugReport as RecordsIcon,
-  AdminPanelSettings as AdminIcon,
-  Person as PersonIcon,
+  Home as HomeIcon,
+  DirectionsCar as VehiclesIcon,
+  Agriculture as CropsIcon,
+  Science as InputsIcon,
+  Assignment as ApplicationsIcon,
+  Engineering as MaintenanceIcon,
+  BugReport as ObservationsIcon,
+  Terrain as FieldsIcon,
+  People as UsersIcon,
   AccountCircle as AccountIcon,
-  Lock as LockIcon,
-  Logout as LogoutIcon
+  Logout as LogoutIcon,
+  Brightness4 as DarkIcon,
+  Brightness7 as LightIcon,
+  Close as CloseIcon
 } from '@mui/icons-material';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
-import ThemeToggle from './ThemeToggle';
-
-console.log("DEPLOYED VERSION: 2025-07-26");
+import { useTheme as useThemeContext } from './ThemeContext';
 
 const NavBar = () => {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useThemeContext();
   const navigate = useNavigate();
   const location = useLocation();
-  const theme = useTheme();
-  
-  // Multiple breakpoint checks for better mobile detection
-  const isMobileMd = useMediaQuery(theme.breakpoints.down('md'));
-  const isMobileSm = useMediaQuery(theme.breakpoints.down('sm'));
-  const isMobile = isMobileMd || window.innerWidth < 1024; // Fallback check
-  
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  const themeContext = useTheme();
+  const isMobile = useMediaQuery(themeContext.breakpoints.down('md'));
 
-  const handleMenu = (event) => {
+  const navigationItems = [
+    { text: 'Home', path: '/', icon: <HomeIcon /> },
+    { text: 'Fields', path: '/fields', icon: <FieldsIcon /> },
+    { text: 'Crops', path: '/crops', icon: <CropsIcon /> },
+    { text: 'Vehicles', path: '/vehicles', icon: <VehiclesIcon /> },
+    { text: 'Inputs', path: '/inputs', icon: <InputsIcon /> },
+    { text: 'Applications', path: '/applications', icon: <ApplicationsIcon /> },
+    { text: 'Maintenance', path: '/maintenance', icon: <MaintenanceIcon /> },
+    { text: 'Observations', path: '/observations', icon: <ObservationsIcon /> },
+    { text: 'Users', path: '/users', icon: <UsersIcon /> }
+  ];
+
+  const handleDrawerToggle = () => {
+    setMobileOpen(!mobileOpen);
+  };
+
+  const handleNavigation = (path) => {
+    navigate(path);
+    if (isMobile) {
+      setMobileOpen(false);
+    }
+  };
+
+  const handleMenuOpen = (event) => {
     setAnchorEl(event.currentTarget);
   };
 
-  const handleClose = () => {
+  const handleMenuClose = () => {
     setAnchorEl(null);
   };
 
   const handleLogout = () => {
+    handleMenuClose();
     logout();
-    navigate('/login');
-    handleClose();
-    setMobileMenuOpen(false);
+    navigate('/');
   };
 
-  const handleMobileMenuClose = () => {
-    setMobileMenuOpen(false);
+  const isActive = (path) => {
+    if (path === '/') {
+      return location.pathname === '/';
+    }
+    return location.pathname.startsWith(path);
   };
 
-  const navigationItems = [
-    { text: 'Dashboard', path: '/dashboard', icon: <DashboardIcon /> },
-    { text: 'Farms', path: '/farms', icon: <FarmIcon /> },
-    { text: 'Vehicles', path: '/vehicles', icon: <VehicleIcon /> },
-    { text: 'Crops', path: '/crops', icon: <CropIcon /> },
-    { text: 'Inputs', path: '/inputs', icon: <InputIcon /> },
-    { text: 'Applications', path: '/applications', icon: <ApplicationIcon /> },
-    { text: 'Fields', path: '/fields', icon: <FieldIcon /> },
-    { text: 'Observations', path: '/observations', icon: <RecordsIcon /> },
-    { text: 'Reminders', path: '/reminders', icon: <NotificationsIcon /> },
-  ];
-
-  if (user?.role === 'admin') {
-    navigationItems.push({ text: 'Users', path: '/users', icon: <AdminIcon /> });
-  }
-
-  const isActiveRoute = (path) => {
-    return location.pathname === path;
-  };
-
-  const MobileMenu = () => (
-    <Drawer
-      anchor="left"
-      open={mobileMenuOpen}
-      onClose={handleMobileMenuClose}
-      PaperProps={{
-        sx: { 
-          width: { xs: 280, sm: 320 },
-          backgroundColor: theme.palette.background.paper,
-          borderRight: `1px solid ${theme.palette.divider}`
-        }
-      }}
-      ModalProps={{
-        keepMounted: true, // Better mobile performance
-      }}
-    >
-      <Box sx={{ p: { xs: 2, sm: 3 } }}>
-        <Typography 
-          variant="h6" 
-          component={Link}
-          to="/dashboard"
-          onClick={handleMobileMenuClose}
-          sx={{ 
-            mb: 2, 
-            display: 'flex', 
-            alignItems: 'center',
-            textDecoration: 'none',
-            color: 'inherit',
-            cursor: 'pointer',
-            fontSize: { xs: '1.125rem', sm: '1.25rem' },
-            fontWeight: 700,
-            '&:hover': {
-              opacity: 0.8
-            }
-          }}
-        >
-          🚜 NHFarming
+  const drawer = (
+    <Box sx={{ width: 250 }}>
+      <Box sx={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        p: 2,
+        borderBottom: `1px solid ${themeContext.palette.divider}`
+      }}>
+        <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
+          NHFarming
         </Typography>
-        
-        {user && (
-          <Chip
-            icon={user.role === 'admin' ? <AdminIcon /> : <PersonIcon />}
-            label={user.username}
-            color={user.role === 'admin' ? 'warning' : 'default'}
-            variant="outlined"
-            sx={{ 
-              mb: 2, 
-              width: '100%',
-              height: { xs: 32, sm: 36 },
-              fontSize: { xs: '0.75rem', sm: '0.875rem' }
-            }}
-          />
-        )}
+        <IconButton
+          onClick={handleDrawerToggle}
+          sx={{ ml: 'auto' }}
+        >
+          <CloseIcon />
+        </IconButton>
       </Box>
       
-      <Divider />
-      
-      <List sx={{ py: 0 }}>
+      <List sx={{ pt: 1 }}>
         {navigationItems.map((item) => (
           <ListItem
             key={item.text}
             button
-            component={Link}
-            to={item.path}
-            onClick={handleMobileMenuClose}
-            sx={{ 
-              py: { xs: 1.5, sm: 2 },
-              px: { xs: 2, sm: 3 },
-              backgroundColor: isActiveRoute(item.path) 
-                ? theme.palette.mode === 'light' 
-                  ? 'rgba(46, 125, 50, 0.08)' 
-                  : 'rgba(0, 230, 118, 0.12)'
+            onClick={() => handleNavigation(item.path)}
+            sx={{
+              mx: 1,
+              mb: 0.5,
+              borderRadius: 2,
+              backgroundColor: isActive(item.path) 
+                ? themeContext.palette.primary.main 
                 : 'transparent',
-              borderLeft: isActiveRoute(item.path) 
-                ? `3px solid ${theme.palette.primary.main}` 
-                : '3px solid transparent',
+              color: isActive(item.path) 
+                ? themeContext.palette.primary.contrastText 
+                : 'inherit',
               '&:hover': {
-                backgroundColor: theme.palette.mode === 'light' 
-                  ? 'rgba(46, 125, 50, 0.12)' 
-                  : 'rgba(0, 230, 118, 0.16)',
+                backgroundColor: isActive(item.path)
+                  ? themeContext.palette.primary.dark
+                  : themeContext.palette.action.hover,
               }
             }}
           >
             <ListItemIcon sx={{ 
-              color: isActiveRoute(item.path) 
-                ? theme.palette.primary.main 
-                : theme.palette.text.secondary,
-              minWidth: { xs: 36, sm: 40 }
+              color: isActive(item.path) 
+                ? themeContext.palette.primary.contrastText 
+                : 'inherit',
+              minWidth: 40
             }}>
               {item.icon}
             </ListItemIcon>
             <ListItemText 
               primary={item.text} 
-              sx={{
-                '& .MuiListItemText-primary': {
-                  fontWeight: isActiveRoute(item.path) ? 600 : 500,
-                  color: isActiveRoute(item.path) 
-                    ? theme.palette.primary.main 
-                    : theme.palette.text.primary,
-                  fontSize: { xs: '0.875rem', sm: '1rem' }
-                }
+              sx={{ 
+                '& .MuiTypography-root': { 
+                  fontWeight: isActive(item.path) ? 600 : 400 
+                } 
               }}
             />
           </ListItem>
         ))}
       </List>
       
-      <Divider />
+      <Divider sx={{ my: 2 }} />
       
-      <List sx={{ py: 0 }}>
-        <ListItem
-          button
-          component={Link}
-          to="/account"
-          onClick={handleMobileMenuClose}
-          sx={{ py: { xs: 1.5, sm: 2 }, px: { xs: 2, sm: 3 } }}
+      <Box sx={{ p: 2 }}>
+        <Button
+          fullWidth
+          variant="outlined"
+          startIcon={theme === 'dark' ? <LightIcon /> : <DarkIcon />}
+          onClick={toggleTheme}
+          sx={{ mb: 2 }}
         >
-          <ListItemIcon sx={{ minWidth: { xs: 36, sm: 40 } }}>
-            <AccountIcon />
-          </ListItemIcon>
-          <ListItemText 
-            primary="Account" 
-            sx={{
-              '& .MuiListItemText-primary': {
-                fontSize: { xs: '0.875rem', sm: '1rem' }
-              }
-            }}
-          />
-        </ListItem>
-        
-        <ListItem
-          button
-          component={Link}
-          to="/change-password"
-          onClick={handleMobileMenuClose}
-          sx={{ py: { xs: 1.5, sm: 2 }, px: { xs: 2, sm: 3 } }}
-        >
-          <ListItemIcon sx={{ minWidth: { xs: 36, sm: 40 } }}>
-            <LockIcon />
-          </ListItemIcon>
-          <ListItemText 
-            primary="Change Password" 
-            sx={{
-              '& .MuiListItemText-primary': {
-                fontSize: { xs: '0.875rem', sm: '1rem' }
-              }
-            }}
-          />
-        </ListItem>
-        
-        <ListItem 
-          button 
-          onClick={handleLogout}
-          sx={{ py: { xs: 1.5, sm: 2 }, px: { xs: 2, sm: 3 } }}
-        >
-          <ListItemIcon sx={{ minWidth: { xs: 36, sm: 40 } }}>
-            <LogoutIcon />
-          </ListItemIcon>
-          <ListItemText 
-            primary="Logout" 
-            sx={{
-              '& .MuiListItemText-primary': {
-                fontSize: { xs: '0.875rem', sm: '1rem' }
-              }
-            }}
-          />
-        </ListItem>
-      </List>
-    </Drawer>
+          {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+        </Button>
+      </Box>
+    </Box>
   );
 
   return (
     <>
-      <AppBar position="static" elevation={0}>
-        <Toolbar sx={{ 
-          minHeight: { xs: 56, sm: 64, md: 72 },
-          px: { xs: 2, sm: 3 },
-          justifyContent: 'space-between'
-        }}>
-          {isMobile ? (
-            <>
-              <IconButton
-                edge="start"
+      <AppBar 
+        position="sticky" 
+        elevation={1}
+        sx={{ 
+          backgroundColor: themeContext.palette.background.paper,
+          color: themeContext.palette.text.primary,
+          borderBottom: `1px solid ${themeContext.palette.divider}`
+        }}
+      >
+        <Toolbar sx={{ px: { xs: 1, sm: 2, md: 3 } }}>
+          <IconButton
+            color="inherit"
+            aria-label="open drawer"
+            edge="start"
+            onClick={handleDrawerToggle}
+            sx={{ mr: 2, display: { md: 'none' } }}
+          >
+            <MenuIcon />
+          </IconButton>
+          
+          <Typography 
+            variant="h6" 
+            component="div" 
+            sx={{ 
+              flexGrow: 1, 
+              fontWeight: 700,
+              color: themeContext.palette.primary.main,
+              cursor: 'pointer'
+            }}
+            onClick={() => navigate('/')}
+          >
+            NHFarming
+          </Typography>
+
+          {/* Desktop Navigation */}
+          <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 1 }}>
+            {navigationItems.map((item) => (
+              <Button
+                key={item.text}
                 color="inherit"
-                aria-label="menu"
-                onClick={() => setMobileMenuOpen(true)}
-                sx={{ 
-                  mr: 1,
-                  minWidth: { xs: 40, sm: 48 },
-                  minHeight: { xs: 40, sm: 48 }
-                }}
-              >
-                <MenuIcon />
-              </IconButton>
-              
-              <Typography 
-                variant="h6" 
-                component={Link}
-                to="/dashboard"
-                sx={{ 
-                  fontSize: { xs: '1rem', sm: '1.125rem' },
-                  fontWeight: 700,
-                  color: 'primary.main',
-                  textDecoration: 'none',
-                  cursor: 'pointer',
-                  flex: 1,
-                  textAlign: 'center',
+                startIcon={item.icon}
+                onClick={() => handleNavigation(item.path)}
+                sx={{
+                  px: 2,
+                  py: 1,
+                  borderRadius: 2,
+                  backgroundColor: isActive(item.path) 
+                    ? themeContext.palette.primary.main 
+                    : 'transparent',
+                  color: isActive(item.path) 
+                    ? themeContext.palette.primary.contrastText 
+                    : 'inherit',
                   '&:hover': {
-                    opacity: 0.8
+                    backgroundColor: isActive(item.path)
+                      ? themeContext.palette.primary.dark
+                      : themeContext.palette.action.hover,
                   }
                 }}
               >
-                🚜 NHFarming
-              </Typography>
-              
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <ThemeToggle size="small" />
-                
-                {user && (
-                  <Chip
-                    icon={user.role === 'admin' ? <AdminIcon /> : <PersonIcon />}
-                    label={user.username}
-                    color={user.role === 'admin' ? 'warning' : 'default'}
-                    variant="outlined"
-                    size="small"
-                    onClick={handleMenu}
-                    sx={{ 
-                      cursor: 'pointer',
-                      height: { xs: 28, sm: 32 },
-                      fontSize: { xs: '0.625rem', sm: '0.75rem' },
-                      '& .MuiChip-icon': {
-                        fontSize: { xs: '0.875rem', sm: '1rem' }
-                      }
-                    }}
-                  />
-                )}
-              </Box>
-            </>
-          ) : (
-            <>
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <Typography 
-                  variant="h6" 
-                  component={Link}
-                  to="/dashboard"
-                  sx={{ 
-                    fontSize: { sm: '1.25rem', md: '1.5rem' },
-                    fontWeight: 700,
-                    color: 'primary.main',
-                    textDecoration: 'none',
-                    cursor: 'pointer',
-                    mr: 4,
-                    '&:hover': {
-                      opacity: 0.8
-                    }
-                  }}
-                >
-                  🚜 NHFarming
-                </Typography>
-                
-                <Box sx={{ display: 'flex', gap: 1 }}>
-                  {navigationItems.map((item) => (
-                    <Button
-                      key={item.text}
-                      component={Link}
-                      to={item.path}
-                      startIcon={item.icon}
-                      sx={{
-                        color: isActiveRoute(item.path) 
-                          ? 'primary.main' 
-                          : 'text.secondary',
-                        backgroundColor: isActiveRoute(item.path) 
-                          ? theme.palette.mode === 'light' 
-                            ? 'rgba(46, 125, 50, 0.08)' 
-                            : 'rgba(0, 230, 118, 0.12)'
-                          : 'transparent',
-                        '&:hover': {
-                          backgroundColor: theme.palette.mode === 'light' 
-                            ? 'rgba(46, 125, 50, 0.12)' 
-                            : 'rgba(0, 230, 118, 0.16)',
-                          color: 'primary.main'
-                        },
-                        minHeight: { sm: 40, md: 48 },
-                        px: { sm: 1.5, md: 2 },
-                        fontSize: { sm: '0.75rem', md: '0.875rem' }
-                      }}
-                    >
-                      {item.text}
-                    </Button>
-                  ))}
-                </Box>
-              </Box>
-              
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <ThemeToggle />
-                
-                {user && (
-                  <Chip
-                    icon={user.role === 'admin' ? <AdminIcon /> : <PersonIcon />}
-                    label={user.username}
-                    color={user.role === 'admin' ? 'warning' : 'default'}
-                    variant="outlined"
-                    onClick={handleMenu}
-                    sx={{ 
-                      cursor: 'pointer',
-                      height: { sm: 36, md: 40 },
-                      fontSize: { sm: '0.75rem', md: '0.875rem' }
-                    }}
-                  />
-                )}
-              </Box>
-            </>
+                {item.text}
+              </Button>
+            ))}
+          </Box>
+
+          {/* Theme Toggle */}
+          <IconButton
+            color="inherit"
+            onClick={toggleTheme}
+            sx={{ ml: 1, display: { xs: 'none', md: 'flex' } }}
+          >
+            {theme === 'dark' ? <LightIcon /> : <DarkIcon />}
+          </IconButton>
+
+          {/* User Menu */}
+          {user && (
+            <Box sx={{ ml: 2, display: 'flex', alignItems: 'center' }}>
+              <Chip
+                label={user.role === 'admin' ? 'Admin' : 'User'}
+                size="small"
+                color={user.role === 'admin' ? 'warning' : 'default'}
+                sx={{ mr: 1, display: { xs: 'none', sm: 'flex' } }}
+              />
+              <IconButton
+                onClick={handleMenuOpen}
+                sx={{ p: 0.5 }}
+              >
+                <Avatar sx={{ width: 32, height: 32, bgcolor: themeContext.palette.primary.main }}>
+                  <AccountIcon />
+                </Avatar>
+              </IconButton>
+            </Box>
           )}
         </Toolbar>
       </AppBar>
 
+      {/* Mobile Drawer */}
+      <Drawer
+        variant="temporary"
+        open={mobileOpen}
+        onClose={handleDrawerToggle}
+        ModalProps={{
+          keepMounted: true, // Better open performance on mobile.
+        }}
+        sx={{
+          display: { xs: 'block', md: 'none' },
+          '& .MuiDrawer-paper': { 
+            boxSizing: 'border-box', 
+            width: 250,
+            backgroundColor: themeContext.palette.background.paper,
+            color: themeContext.palette.text.primary
+          },
+        }}
+      >
+        {drawer}
+      </Drawer>
+
+      {/* User Menu */}
       <Menu
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
-        onClose={handleClose}
+        onClose={handleMenuClose}
         PaperProps={{
           sx: {
             mt: 1,
-            minWidth: { xs: 160, sm: 200 },
-            borderRadius: { xs: 2, sm: 3 }
+            minWidth: 200,
+            backgroundColor: themeContext.palette.background.paper,
+            border: `1px solid ${themeContext.palette.divider}`,
+            boxShadow: themeContext.shadows[8]
           }
         }}
       >
-        <MenuItem 
-          component={Link} 
-          to="/account" 
-          onClick={handleClose}
-          sx={{ py: { xs: 1, sm: 1.5 } }}
-        >
-          <AccountIcon sx={{ mr: 2, fontSize: { xs: '1.125rem', sm: '1.25rem' } }} />
+        <MenuItem onClick={() => { handleMenuClose(); navigate('/account'); }}>
+          <ListItemIcon>
+            <AccountIcon fontSize="small" />
+          </ListItemIcon>
           Account
         </MenuItem>
-        <MenuItem 
-          component={Link} 
-          to="/change-password" 
-          onClick={handleClose}
-          sx={{ py: { xs: 1, sm: 1.5 } }}
-        >
-          <LockIcon sx={{ mr: 2, fontSize: { xs: '1.125rem', sm: '1.25rem' } }} />
-          Change Password
-        </MenuItem>
         <Divider />
-        <MenuItem 
-          onClick={handleLogout}
-          sx={{ py: { xs: 1, sm: 1.5 } }}
-        >
-          <LogoutIcon sx={{ mr: 2, fontSize: { xs: '1.125rem', sm: '1.25rem' } }} />
+        <MenuItem onClick={handleLogout}>
+          <ListItemIcon>
+            <LogoutIcon fontSize="small" />
+          </ListItemIcon>
           Logout
         </MenuItem>
       </Menu>
-
-      <MobileMenu />
     </>
   );
 };

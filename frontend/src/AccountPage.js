@@ -24,7 +24,7 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from './AuthContext';
 import { apiRequest } from './api';
-import PageLayout, { SectionLayout } from './components/PageLayout';
+import PageLayout, { ContentCard } from './components/PageLayout';
 import LoadingSpinner from './components/LoadingSpinner';
 
 const AccountPage = () => {
@@ -130,7 +130,7 @@ const AccountPage = () => {
 
   return (
     <PageLayout title="Account">
-      <SectionLayout>
+              <ContentCard>
         {error && (
           <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError('')}>
             {error}
@@ -316,7 +316,7 @@ const AccountPage = () => {
             {snackbar.message}
           </Alert>
         </Snackbar>
-      </SectionLayout>
+              </ContentCard>
     </PageLayout>
   );
 };

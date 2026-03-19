@@ -270,7 +270,7 @@ export default function CropsPage() {
             </Grid>
             <Grid xs={6}>
               <Typography variant="body2" color="text.secondary">
-                Acres: <strong>{crop.acres || 'N/A'}</strong>
+                Area (ha): <strong>{crop.acres || 'N/A'}</strong>
               </Typography>
             </Grid>
             <Grid xs={6}>
@@ -454,14 +454,14 @@ export default function CropsPage() {
               <Grid xs={12} sm={6}>
                 <TextField
                   fullWidth
-                  label="Acres"
+                  label="Area (hectares)"
                   name="acres"
                   type="number"
                   value={form.acres}
                   onChange={handleChange}
                   inputProps={{ step: 0.1, min: 0 }}
                   InputProps={{
-                    endAdornment: <InputAdornment position="end">acres</InputAdornment>,
+                    endAdornment: <InputAdornment position="end">ha</InputAdornment>,
                   }}
                 />
               </Grid>

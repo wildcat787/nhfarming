@@ -3,8 +3,6 @@ import {
   Box,
   Typography,
   Button,
-  Card,
-  CardContent,
   Grid,
   TextField,
   FormControl,
@@ -41,10 +39,12 @@ import {
   Close as CloseIcon
 } from '@mui/icons-material';
 import { apiRequest } from './api';
-import DatabaseErrorHandler, { useDatabaseError } from './components/DatabaseErrorHandler';
+import DatabaseErrorHandler from './components/DatabaseErrorHandler';
+import PageLayout, { ContentCard, DataCard, EmptyState } from './components/PageLayout';
 
 const ObservationsPage = () => {
-  const { error, isLoading, executeWithErrorHandling } = useDatabaseError();
+  const [error, setError] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
   
   const [observations, setObservations] = useState([]);
   const [crops, setCrops] = useState([]);
@@ -98,168 +98,79 @@ const ObservationsPage = () => {
 
   // Load data
   useEffect(() => {
-    loadData();
-  }, []);
-
   const loadData = async () => {
-    await executeWithErrorHandling(async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
       const [observationsData, cropsData, fieldsData] = await Promise.all([
         apiRequest('/observations'),
         apiRequest('/crops'),
-        apiRequest('/fields')
+          apiRequest('/fields'),
       ]);
-      
       setObservations(observationsData);
       setCrops(cropsData);
       setFields(fieldsData);
-    });
-  };
+      } catch (error) {
+        console.error('Error loading data:', error);
+        setError(error);
+        setSnackbar({ open: true, message: 'Failed to load data', severity: 'error' });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    loadData();
+  }, []);
 
-  // Handle form input changes
-  const handleInputChange = (field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  // Handle photo selection
-  const handlePhotoSelect = (event) => {
-    const files = Array.from(event.target.files);
-    const newPhotos = files.map(file => ({
-      file,
-      id: Date.now() + Math.random(),
-      preview: URL.createObjectURL(file)
-    }));
-    setPhotos(prev => [...prev, ...newPhotos]);
-  };
-
-  // Handle camera capture
-  const handleCameraCapture = (event) => {
-    const files = Array.from(event.target.files);
-    const newPhotos = files.map(file => ({
-      file,
-      id: Date.now() + Math.random(),
-      preview: URL.createObjectURL(file)
-    }));
-    setPhotos(prev => [...prev, ...newPhotos]);
-  };
-
-  // Remove photo
-  const removePhoto = (photoId) => {
-    setPhotos(prev => {
-      const photo = prev.find(p => p.id === photoId);
-      if (photo && photo.preview) {
+  // Cleanup photo URLs on unmount
+  useEffect(() => {
+    return () => {
+      photos.forEach(photo => {
+        if (photo.preview) {
         URL.revokeObjectURL(photo.preview);
       }
-      return prev.filter(p => p.id !== photoId);
     });
   };
+  }, [photos]);
+
+
+
+
 
   // Submit form
-  const handleSubmit = async () => {
-    if (!formData.title || !formData.description || !formData.damage_type) {
-      setSnackbar({
-        open: true,
-        message: 'Please fill in all required fields',
-        severity: 'error'
-      });
-      return;
-    }
-
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     setUploadingPhotos(true);
     
     try {
       const formDataToSend = new FormData();
-      
-      // Add form fields
       Object.keys(formData).forEach(key => {
         if (formData[key] !== '') {
           formDataToSend.append(key, formData[key]);
         }
       });
       
-      // Add photos
       photos.forEach(photo => {
-        formDataToSend.append('photos', photo.file);
+        formDataToSend.append('photos', photo);
       });
       
       if (editingRecord) {
         await apiRequest(`/observations/${editingRecord.id}`, {
           method: 'PUT',
-          body: formDataToSend
+          body: formDataToSend,
         });
-        setSnackbar({
-          open: true,
-          message: 'Observation updated successfully',
-          severity: 'success'
-        });
+        setSnackbar({ open: true, message: 'Observation updated successfully!', severity: 'success' });
       } else {
         await apiRequest('/observations', {
           method: 'POST',
-          body: formDataToSend
+          body: formDataToSend,
         });
-        setSnackbar({
-          open: true,
-          message: 'Observation created successfully',
-          severity: 'success'
-        });
+        setSnackbar({ open: true, message: 'Observation added successfully!', severity: 'success' });
       }
       
-      handleCloseDialog();
-      loadData();
-    } catch (error) {
-              setSnackbar({
-          open: true,
-          message: error.message || 'Failed to save observation',
-          severity: 'error'
-        });
-    } finally {
-      setUploadingPhotos(false);
-    }
-  };
-
-  // Delete observation
-  const handleDeleteObservation = async (observationId) => {
-    if (window.confirm('Are you sure you want to delete this observation?')) {
-      try {
-                  await apiRequest(`/observations/${observationId}`, { method: 'DELETE' });
-        setSnackbar({
-          open: true,
-          message: 'Observation deleted successfully',
-          severity: 'success'
-        });
-        loadData();
-      } catch (error) {
-        setSnackbar({
-          open: true,
-          message: error.message || 'Failed to delete observation',
-          severity: 'error'
-        });
-      }
-    }
-  };
-
-  // Open dialog for creating/editing
-  const handleOpenDialog = (observation = null) => {
-    if (observation) {
-      setEditingRecord(observation);
-              setFormData({
-          title: observation.title,
-          description: observation.description,
-          damage_type: observation.damage_type,
-          severity: observation.severity || '',
-          crop_id: observation.crop_id || '',
-          field_id: observation.field_id || '',
-          season_year: observation.season_year || new Date().getFullYear(),
-          location_notes: observation.location_notes || '',
-          estimated_loss: observation.estimated_loss || '',
-          treatment_applied: observation.treatment_applied || '',
-          weather_conditions: observation.weather_conditions || '',
-          date_observed: observation.date_observed || new Date().toISOString().split('T')[0]
-        });
-    } else {
+      setOpenDialog(false);
       setEditingRecord(null);
+      setPhotos([]);
       setFormData({
         title: '',
         description: '',
@@ -274,136 +185,179 @@ const ObservationsPage = () => {
         weather_conditions: '',
         date_observed: new Date().toISOString().split('T')[0]
       });
+      
+      // Refresh observations
+      const updatedObservations = await apiRequest('/observations');
+      setObservations(updatedObservations);
+    } catch (error) {
+      setSnackbar({ open: true, message: error.message, severity: 'error' });
+    } finally {
+      setUploadingPhotos(false);
     }
-    setPhotos([]);
-    setOpenDialog(true);
   };
 
-  // Close dialog
-  const handleCloseDialog = () => {
-    setOpenDialog(false);
-    setEditingRecord(null);
-    setPhotos([]);
-    // Clean up photo previews
-    photos.forEach(photo => {
-      if (photo.preview) {
-        URL.revokeObjectURL(photo.preview);
-      }
-    });
+  // Delete observation
+  const handleDeleteObservation = async (observationId) => {
+      try {
+                  await apiRequest(`/observations/${observationId}`, { method: 'DELETE' });
+      setObservations(observations.filter(o => o.id !== observationId));
+      setSnackbar({ open: true, message: 'Observation deleted successfully!', severity: 'success' });
+      } catch (error) {
+      setSnackbar({ open: true, message: error.message, severity: 'error' });
+    }
   };
+
 
   // Get severity color
   const getSeverityColor = (severity) => {
-    switch (severity?.toLowerCase()) {
-      case 'low': return 'success';
-      case 'moderate': return 'warning';
-      case 'high': return 'error';
-      case 'critical': return 'error';
+    switch (severity) {
+      case 'Low': return 'success';
+      case 'Moderate': return 'warning';
+      case 'High': return 'error';
+      case 'Critical': return 'error';
       default: return 'default';
     }
   };
 
+  const handleEdit = (observation) => {
+    setEditingRecord(observation);
+    setFormData({
+      title: observation.title || '',
+      description: observation.description || '',
+      damage_type: observation.damage_type || '',
+      severity: observation.severity || '',
+      crop_id: observation.crop_id || '',
+      field_id: observation.field_id || '',
+      season_year: observation.season_year || new Date().getFullYear(),
+      location_notes: observation.location_notes || '',
+      estimated_loss: observation.estimated_loss || '',
+      treatment_applied: observation.treatment_applied || '',
+      weather_conditions: observation.weather_conditions || '',
+      date_observed: observation.date_observed || new Date().toISOString().split('T')[0]
+    });
+    setPhotos([]);
+    setOpenDialog(true);
+  };
+
+  const handlePhotoUpload = (event) => {
+    const files = Array.from(event.target.files);
+    if (files.length > 0) {
+      setPhotos(prev => [...prev, ...files]);
+    }
+  };
+
+  const removePhoto = (index) => {
+    setPhotos(prev => {
+      const newPhotos = prev.filter((_, i) => i !== index);
+      return newPhotos;
+    });
+  };
+
+  const openCamera = () => {
+    cameraInputRef.current?.click();
+  };
+
+  const openGallery = () => {
+    fileInputRef.current?.click();
+  };
+
+  if (error) {
+    return <DatabaseErrorHandler error={error} />;
+  }
+
   return (
-    <Box sx={{ p: 3, maxWidth: 1200, mx: 'auto' }}>
-      <DatabaseErrorHandler error={error} onRetry={loadData} />
-      
-      {/* Header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Box>
-          <Typography variant="h4" component="h1" gutterBottom>
-            📋 Crop Observations
-          </Typography>
-          <Typography variant="body1" color="text.secondary">
-            Track and document crop observations, damage, and field conditions
-          </Typography>
-        </Box>
+    <PageLayout
+      title="Crop Observations"
+      subtitle="Track and document crop observations, damage, and field conditions"
+      actions={
                   <Button
             variant="contained"
             startIcon={<AddIcon />}
-            onClick={() => handleOpenDialog()}
-            sx={{ minWidth: 150 }}
+          onClick={() => setOpenDialog(true)}
+          sx={{ minWidth: { xs: '100%', sm: 'auto' } }}
           >
             Add Observation
           </Button>
-      </Box>
-
+      }
+    >
       {/* Records List */}
-      <Card>
-        <CardContent>
-          <Typography variant="h6" gutterBottom>
-            Recent Observations
-          </Typography>
-          
+      <ContentCard title="Recent Observations">
           {isLoading ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
               <CircularProgress />
             </Box>
           ) : observations.length === 0 ? (
-            <Box sx={{ textAlign: 'center', p: 3 }}>
-              <BugIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
-              <Typography variant="h6" color="text.secondary" gutterBottom>
-                No observations found
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Start tracking crop observations by adding your first entry
-              </Typography>
-            </Box>
+          <EmptyState
+            icon={BugIcon}
+            title="No observations found"
+            description="Start tracking crop observations by adding your first entry"
+            action={
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={() => setOpenDialog(true)}
+              >
+                Add First Observation
+              </Button>
+            }
+          />
           ) : (
             <Grid container spacing={2}>
               {observations.map((observation) => (
-                <Grid item xs={12} md={6} lg={4} key={observation.id}>
-                  <Card 
-                    sx={{ 
-                      height: '100%',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      '&:hover': { boxShadow: 4 }
-                    }}
-                  >
-                    <CardContent sx={{ flexGrow: 1 }}>
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <BugIcon />
-                          <Typography variant="h6" component="h3">
-                            {observation.title}
-                          </Typography>
-                        </Box>
-                        <Chip
-                          label={observation.severity || 'Unknown'}
-                          color={getSeverityColor(observation.severity)}
+              <Grid item xs={12} md={6} lg={4} key={`observation-${observation.id}`}>
+                <DataCard
+                  icon={BugIcon}
+                  title={observation.title}
+                  subtitle={observation.description}
+                  chips={[
+                    {
+                      label: observation.damage_type,
+                      color: 'primary',
+                      variant: 'outlined',
+                      icon: <BugIcon />
+                    },
+                    ...(observation.crop_type ? [{
+                      label: observation.crop_type,
+                      color: 'success',
+                      variant: 'outlined',
+                      icon: <CropIcon />
+                    }] : []),
+                    ...(observation.field_name ? [{
+                      label: observation.field_name,
+                      color: 'info',
+                      variant: 'outlined',
+                      icon: <LocationIcon />
+                    }] : [])
+                  ]}
+                  actions={
+                    <>
+                      <IconButton
+                        color="primary"
+                        onClick={() => setViewingRecord(observation)}
+                        title="View Details"
+                        size="small"
+                      >
+                        <ViewIcon />
+                      </IconButton>
+                      <IconButton
+                        color="primary"
+                        onClick={() => handleEdit(observation)}
+                        title="Edit"
                           size="small"
-                        />
-                      </Box>
-                      
-                      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                        {observation.description}
-                      </Typography>
-                      
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
-                        <Chip
-                          icon={<BugIcon />}
-                          label={observation.damage_type}
+                      >
+                        <EditIcon />
+                      </IconButton>
+                      <IconButton
+                        color="error"
+                        onClick={() => handleDeleteObservation(observation.id)}
+                        title="Delete"
                           size="small"
-                          variant="outlined"
-                        />
-                        {observation.crop_type && (
-                          <Chip
-                            icon={<CropIcon />}
-                            label={observation.crop_type}
-                            size="small"
-                            variant="outlined"
-                          />
-                        )}
-                        {observation.field_name && (
-                          <Chip
-                            icon={<LocationIcon />}
-                            label={observation.field_name}
-                            size="small"
-                            variant="outlined"
-                          />
-                        )}
-                      </Box>
-                      
+                      >
+                        <DeleteIcon />
+                      </IconButton>
+                    </>
+                  }
+                >
                       {observation.photos && observation.photos.length > 0 && (
                         <Box sx={{ mb: 2 }}>
                           <ImageList sx={{ width: '100%', height: 120 }} cols={3} rowHeight={100}>
@@ -428,48 +382,19 @@ const ObservationsPage = () => {
                       )}
                       
                       <Typography variant="caption" color="text.secondary">
-                        {new Date(observation.created_at).toLocaleDateString()}
+                    Observed: {new Date(observation.date_observed).toLocaleDateString()}
                       </Typography>
-                    </CardContent>
-                    
-                    <Box sx={{ p: 2, pt: 0 }}>
-                      <Box sx={{ display: 'flex', gap: 1 }}>
-                        <Button
-                          size="small"
-                          startIcon={<ViewIcon />}
-                          onClick={() => setViewingRecord(observation)}
-                        >
-                          View
-                        </Button>
-                        <Button
-                          size="small"
-                          startIcon={<EditIcon />}
-                          onClick={() => handleOpenDialog(observation)}
-                        >
-                          Edit
-                        </Button>
-                        <Button
-                          size="small"
-                          color="error"
-                          startIcon={<DeleteIcon />}
-                          onClick={() => handleDeleteObservation(observation.id)}
-                        >
-                          Delete
-                        </Button>
-                      </Box>
-                    </Box>
-                  </Card>
+                </DataCard>
                 </Grid>
               ))}
             </Grid>
           )}
-        </CardContent>
-      </Card>
+      </ContentCard>
 
       {/* Add/Edit Dialog */}
       <Dialog 
         open={openDialog} 
-        onClose={handleCloseDialog}
+        onClose={() => setOpenDialog(false)}
         maxWidth="md"
         fullWidth
       >
@@ -477,73 +402,79 @@ const ObservationsPage = () => {
           {editingRecord ? 'Edit Observation' : 'Add New Observation'}
         </DialogTitle>
         <DialogContent>
-          <Grid container spacing={3} sx={{ mt: 1 }}>
-            <Grid item xs={12}>
+          <Box component="form" onSubmit={handleSubmit} sx={{ mt: 2 }}>
+            <Grid container spacing={3}>
+              <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Title *"
+                  label="Title"
                 value={formData.title}
-                onChange={(e) => handleInputChange('title', e.target.value)}
+                  onChange={(e) => setFormData({...formData, title: e.target.value})}
                 required
               />
             </Grid>
-            
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                label="Description *"
-                value={formData.description}
-                onChange={(e) => handleInputChange('description', e.target.value)}
-                multiline
-                rows={3}
-                required
-              />
-            </Grid>
-            
-            <Grid item xs={12} sm={6}>
+              <Grid item xs={12} md={6}>
               <FormControl fullWidth required>
-                <InputLabel>Damage Type *</InputLabel>
+                  <InputLabel>Damage Type</InputLabel>
                 <Select
                   value={formData.damage_type}
-                  onChange={(e) => handleInputChange('damage_type', e.target.value)}
-                  label="Damage Type *"
-                >
-                  {damageTypes.map((type) => (
-                    <MenuItem key={type} value={type}>
-                      {type}
-                    </MenuItem>
+                    label="Damage Type"
+                    onChange={(e) => setFormData({...formData, damage_type: e.target.value})}
+                  >
+                    {damageTypes.map(type => (
+                      <MenuItem key={type} value={type}>{type}</MenuItem>
                   ))}
                 </Select>
               </FormControl>
             </Grid>
             
-            <Grid item xs={12} sm={6}>
+              <Grid item xs={12} md={6}>
               <FormControl fullWidth>
                 <InputLabel>Severity</InputLabel>
                 <Select
                   value={formData.severity}
-                  onChange={(e) => handleInputChange('severity', e.target.value)}
                   label="Severity"
-                >
-                  {severityLevels.map((level) => (
-                    <MenuItem key={level} value={level}>
-                      {level}
-                    </MenuItem>
+                    onChange={(e) => setFormData({...formData, severity: e.target.value})}
+                  >
+                    {severityLevels.map(level => (
+                      <MenuItem key={level} value={level}>{level}</MenuItem>
                   ))}
                 </Select>
               </FormControl>
             </Grid>
+              <Grid item xs={12} md={6}>
+                <TextField
+                  fullWidth
+                  label="Date Observed"
+                  type="date"
+                  value={formData.date_observed}
+                  onChange={(e) => setFormData({...formData, date_observed: e.target.value})}
+                  InputLabelProps={{ shrink: true }}
+                />
+              </Grid>
+              
+              <Grid item xs={12}>
+                <TextField
+                  fullWidth
+                  label="Description"
+                  multiline
+                  rows={3}
+                  value={formData.description}
+                  onChange={(e) => setFormData({...formData, description: e.target.value})}
+                  required
+                />
+            </Grid>
             
-            <Grid item xs={12} sm={6}>
+              <Grid item xs={12} md={6}>
               <FormControl fullWidth>
                 <InputLabel>Crop</InputLabel>
                 <Select
                   value={formData.crop_id}
-                  onChange={(e) => handleInputChange('crop_id', e.target.value)}
                   label="Crop"
+                    onChange={(e) => setFormData({...formData, crop_id: e.target.value})}
                 >
                   <MenuItem value="">None</MenuItem>
-                  {crops.map((crop) => (
+                    {crops.map(crop => (
                     <MenuItem key={crop.id} value={crop.id}>
                       {crop.crop_type} - {crop.field_name}
                     </MenuItem>
@@ -551,17 +482,16 @@ const ObservationsPage = () => {
                 </Select>
               </FormControl>
             </Grid>
-            
-            <Grid item xs={12} sm={6}>
+              <Grid item xs={12} md={6}>
               <FormControl fullWidth>
                 <InputLabel>Field</InputLabel>
                 <Select
                   value={formData.field_id}
-                  onChange={(e) => handleInputChange('field_id', e.target.value)}
                   label="Field"
+                    onChange={(e) => setFormData({...formData, field_id: e.target.value})}
                 >
                   <MenuItem value="">None</MenuItem>
-                  {fields.map((field) => (
+                    {fields.map(field => (
                     <MenuItem key={field.id} value={field.id}>
                       {field.name}
                     </MenuItem>
@@ -570,153 +500,240 @@ const ObservationsPage = () => {
               </FormControl>
             </Grid>
             
-            <Grid item xs={12} sm={6}>
+              <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
                 label="Season Year"
                 type="number"
                 value={formData.season_year}
-                onChange={(e) => handleInputChange('season_year', e.target.value)}
+                  onChange={(e) => setFormData({...formData, season_year: e.target.value})}
               />
             </Grid>
-            
-            <Grid item xs={12} sm={6}>
+              <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Date Observed"
-                type="date"
-                value={formData.date_observed}
-                onChange={(e) => handleInputChange('date_observed', e.target.value)}
-                InputLabelProps={{ shrink: true }}
-              />
-            </Grid>
-            
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                label="Location Notes"
-                value={formData.location_notes}
-                onChange={(e) => handleInputChange('location_notes', e.target.value)}
-                multiline
-                rows={2}
-              />
-            </Grid>
-            
-            <Grid item xs={12} sm={6}>
-              <TextField
-                fullWidth
-                label="Estimated Loss ($)"
+                  label="Estimated Loss"
                 type="number"
                 value={formData.estimated_loss}
-                onChange={(e) => handleInputChange('estimated_loss', e.target.value)}
+                  onChange={(e) => setFormData({...formData, estimated_loss: e.target.value})}
                 InputProps={{
-                  startAdornment: <MoneyIcon sx={{ mr: 1, color: 'text.secondary' }} />
+                    endAdornment: <Typography variant="caption">%</Typography>
                 }}
               />
             </Grid>
             
-            <Grid item xs={12} sm={6}>
+              <Grid item xs={12} md={6}>
+                <TextField
+                  fullWidth
+                  label="Treatment Applied"
+                  value={formData.treatment_applied}
+                  onChange={(e) => setFormData({...formData, treatment_applied: e.target.value})}
+                />
+              </Grid>
+              <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
                 label="Weather Conditions"
                 value={formData.weather_conditions}
-                onChange={(e) => handleInputChange('weather_conditions', e.target.value)}
+                  onChange={(e) => setFormData({...formData, weather_conditions: e.target.value})}
               />
             </Grid>
             
             <Grid item xs={12}>
               <TextField
                 fullWidth
-                label="Treatment Applied"
-                value={formData.treatment_applied}
-                onChange={(e) => handleInputChange('treatment_applied', e.target.value)}
+                  label="Location Notes"
                 multiline
                 rows={2}
+                  value={formData.location_notes}
+                  onChange={(e) => setFormData({...formData, location_notes: e.target.value})}
               />
             </Grid>
             
-            {/* Photo Upload Section */}
             <Grid item xs={12}>
-              <Divider sx={{ my: 2 }} />
+                <Box sx={{ mb: 2 }}>
               <Typography variant="h6" gutterBottom>
                 Photos
               </Typography>
-              
               <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
                 <Button
                   variant="outlined"
-                  startIcon={<GalleryIcon />}
-                  onClick={() => fileInputRef.current?.click()}
+                      startIcon={<CameraIcon />}
+                      onClick={openCamera}
+                      disabled={photos.length >= 5}
                 >
-                  Choose Photos
+                      Camera
                 </Button>
                 <Button
                   variant="outlined"
-                  startIcon={<CameraIcon />}
-                  onClick={() => cameraInputRef.current?.click()}
+                      startIcon={<GalleryIcon />}
+                      onClick={openGallery}
+                      disabled={photos.length >= 5}
                 >
-                  Take Photo
+                      Gallery
                 </Button>
               </Box>
+                  
+                  {photos.length > 0 && (
+                    <Grid container spacing={1}>
+                      {photos.map((photo, index) => (
+                        <Grid item xs={6} sm={4} md={3} key={index}>
+                          <Box sx={{ position: 'relative' }}>
+                            <img
+                              src={URL.createObjectURL(photo)}
+                              alt={`Photo ${index + 1}`}
+                              style={{
+                                width: '100%',
+                                height: 100,
+                                objectFit: 'cover',
+                                borderRadius: 8
+                              }}
+                            />
+                            <IconButton
+                              size="small"
+                              sx={{
+                                position: 'absolute',
+                                top: 4,
+                                right: 4,
+                                bgcolor: 'rgba(0,0,0,0.5)',
+                                color: 'white',
+                                '&:hover': { bgcolor: 'rgba(0,0,0,0.7)' }
+                              }}
+                              onClick={() => removePhoto(index)}
+                            >
+                              <CloseIcon fontSize="small" />
+                            </IconButton>
+                          </Box>
+                        </Grid>
+                      ))}
+                    </Grid>
+                  )}
               
               <input
                 ref={fileInputRef}
                 type="file"
                 multiple
                 accept="image/*"
-                onChange={handlePhotoSelect}
+                     onChange={handlePhotoUpload}
                 style={{ display: 'none' }}
               />
-              
               <input
                 ref={cameraInputRef}
                 type="file"
                 accept="image/*"
                 capture="environment"
-                onChange={handleCameraCapture}
+                     onChange={handlePhotoUpload}
                 style={{ display: 'none' }}
               />
-              
-              {photos.length > 0 && (
-                <ImageList sx={{ width: '100%', height: 200 }} cols={4} rowHeight={150}>
-                  {photos.map((photo) => (
-                    <ImageListItem key={photo.id}>
-                      <img
-                        src={photo.preview}
-                        alt="Preview"
-                        loading="lazy"
-                      />
-                      <ImageListItemBar
-                        actionIcon={
-                          <IconButton
-                            sx={{ color: 'white' }}
-                            onClick={() => removePhoto(photo.id)}
-                          >
-                            <DeleteIcon />
-                          </IconButton>
-                        }
-                      />
-                    </ImageListItem>
-                  ))}
-                </ImageList>
-              )}
+                </Box>
+              </Grid>
             </Grid>
-          </Grid>
+          </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDialog}>Cancel</Button>
+          <Button onClick={() => setOpenDialog(false)}>Cancel</Button>
           <Button
-            onClick={handleSubmit}
+            type="submit" 
             variant="contained"
             disabled={uploadingPhotos}
             startIcon={uploadingPhotos ? <CircularProgress size={20} /> : <UploadIcon />}
           >
-            {uploadingPhotos ? 'Uploading...' : (editingRecord ? 'Update' : 'Save')}
+            {uploadingPhotos ? 'Saving...' : (editingRecord ? 'Update' : 'Save')}
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Snackbar */}
+      {/* View Details Dialog */}
+      <Dialog 
+        open={!!viewingRecord} 
+        onClose={() => setViewingRecord(null)}
+        maxWidth="md"
+        fullWidth
+      >
+        {viewingRecord && (
+          <>
+            <DialogTitle>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <BugIcon color="primary" />
+                {viewingRecord.title}
+              </Box>
+            </DialogTitle>
+            <DialogContent>
+              <Grid container spacing={3}>
+                <Grid item xs={12} md={6}>
+                  <Typography variant="h6" gutterBottom>Details</Typography>
+                  <Typography variant="body2" paragraph>
+                    <strong>Description:</strong> {viewingRecord.description}
+                  </Typography>
+                  <Typography variant="body2" paragraph>
+                    <strong>Damage Type:</strong> {viewingRecord.damage_type}
+                  </Typography>
+                  <Typography variant="body2" paragraph>
+                    <strong>Severity:</strong> {viewingRecord.severity}
+                  </Typography>
+                  <Typography variant="body2" paragraph>
+                    <strong>Date Observed:</strong> {new Date(viewingRecord.date_observed).toLocaleDateString()}
+                  </Typography>
+                </Grid>
+                
+                <Grid item xs={12} md={6}>
+                  <Typography variant="h6" gutterBottom>Location & Crop</Typography>
+                  {viewingRecord.crop_type && (
+                    <Typography variant="body2" paragraph>
+                      <strong>Crop:</strong> {viewingRecord.crop_type}
+                    </Typography>
+                  )}
+                  {viewingRecord.field_name && (
+                    <Typography variant="body2" paragraph>
+                      <strong>Field:</strong> {viewingRecord.field_name}
+                    </Typography>
+                  )}
+                  {viewingRecord.location_notes && (
+                    <Typography variant="body2" paragraph>
+                      <strong>Location Notes:</strong> {viewingRecord.location_notes}
+                    </Typography>
+                  )}
+                  {viewingRecord.estimated_loss && (
+                    <Typography variant="body2" paragraph>
+                      <strong>Estimated Loss:</strong> {viewingRecord.estimated_loss}%
+                    </Typography>
+                  )}
+                </Grid>
+                
+                {viewingRecord.photos && viewingRecord.photos.length > 0 && (
+                  <Grid item xs={12}>
+                    <Typography variant="h6" gutterBottom>Photos</Typography>
+                    <ImageList sx={{ width: '100%', height: 300 }} cols={3} rowHeight={200}>
+                      {viewingRecord.photos.map((photo) => (
+                        <ImageListItem key={photo.id}>
+                          <img
+                            src={`/api/uploads/observations/${photo.filename}`}
+                            alt="Observation photo"
+                            loading="lazy"
+                          />
+                        </ImageListItem>
+                      ))}
+                    </ImageList>
+                  </Grid>
+                )}
+              </Grid>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => setViewingRecord(null)}>Close</Button>
+              <Button 
+                variant="contained" 
+                onClick={() => {
+                  handleEdit(viewingRecord);
+                  setViewingRecord(null);
+                }}
+              >
+                Edit
+              </Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
+
       <Snackbar
         open={snackbar.open}
         autoHideDuration={6000}
@@ -729,7 +746,7 @@ const ObservationsPage = () => {
           {snackbar.message}
         </Alert>
       </Snackbar>
-    </Box>
+    </PageLayout>
   );
 };
 

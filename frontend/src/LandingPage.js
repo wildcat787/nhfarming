@@ -2,15 +2,12 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
-  Card,
-  CardContent,
-  Typography,
   Button,
-  Container,
   Grid,
+  Typography,
   Paper,
+  Container,
   Stack,
-  Chip,
   useTheme,
   useMediaQuery
 } from '@mui/material';
@@ -20,61 +17,26 @@ import {
   Science,
   Assignment,
   Engineering,
-  Analytics
+  Analytics,
+  Login as LoginIcon,
+  PersonAdd as RegisterIcon
 } from '@mui/icons-material';
+import PageLayout, { DataCard } from './components/PageLayout';
 
-const FeatureCard = ({ icon: Icon, title, description }) => (
-  <Card 
+const FeatureCard = ({ icon: Icon, title, description, onClick }) => (
+  <DataCard
+    icon={Icon}
+    title={title}
+    subtitle={description}
     sx={{ 
-      height: '100%', 
-      display: 'flex', 
-      flexDirection: 'column',
-      transition: 'transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out',
+      cursor: 'pointer',
       '&:hover': {
         transform: 'translateY(-4px)',
-        boxShadow: 4
+        boxShadow: 8
       }
     }}
-  >
-    <CardContent sx={{ 
-      flexGrow: 1, 
-      textAlign: 'center',
-      p: 3,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center'
-    }}>
-      <Icon sx={{ 
-        fontSize: 56, 
-        color: 'primary.main', 
-        mb: 2,
-        p: 1,
-        bgcolor: 'primary.50'
-      }} />
-      <Typography 
-        variant="h6" 
-        component="h3" 
-        gutterBottom
-        sx={{ 
-          fontWeight: 600,
-          mb: 1
-        }}
-      >
-        {title}
-      </Typography>
-      <Typography 
-        variant="body2" 
-        color="text.secondary"
-        sx={{ 
-          lineHeight: 1.6,
-          maxWidth: '100%'
-        }}
-      >
-        {description}
-      </Typography>
-    </CardContent>
-  </Card>
+    onClick={onClick}
+  />
 );
 
 const LandingPage = () => {
@@ -101,61 +63,69 @@ const LandingPage = () => {
     {
       icon: Assignment,
       title: 'Application Records',
-      description: 'Keep detailed records of all farming applications and treatments with compliance documentation.'
+      description: 'Record and track all field applications with detailed logs, weather conditions, and equipment used.'
     },
     {
       icon: Engineering,
-      title: 'Maintenance Logs',
-      description: 'Schedule and track vehicle maintenance to ensure optimal performance and prevent breakdowns.'
+      title: 'Maintenance Tracking',
+      description: 'Keep your equipment running smoothly with scheduled maintenance, repair logs, and cost tracking.'
     },
     {
       icon: Analytics,
       title: 'Data Analytics',
-      description: 'Generate comprehensive reports and insights to optimize your farming operations and increase profitability.'
+      description: 'Gain insights into your farming operations with comprehensive reports and performance metrics.'
     }
   ];
 
+  const handleFeatureClick = (feature) => {
+    // Navigate to appropriate page based on feature
+    switch (feature.title) {
+      case 'Vehicle Management':
+        navigate('/vehicles');
+        break;
+      case 'Crop Management':
+        navigate('/crops');
+        break;
+      case 'Input Tracking':
+        navigate('/inputs');
+        break;
+      case 'Application Records':
+        navigate('/applications');
+        break;
+      case 'Maintenance Tracking':
+        navigate('/maintenance');
+        break;
+      case 'Data Analytics':
+        navigate('/dashboard');
+        break;
+      default:
+        break;
+    }
+  };
+
   return (
-    <Box sx={{ 
-      minHeight: '100vh', 
-      bgcolor: 'background.default',
-      display: 'flex',
-      flexDirection: 'column'
-    }}>
-      {/* Hero Section */}
+    <PageLayout
+      title="Welcome to NHFarming"
+      subtitle="Your comprehensive farm management solution for modern agriculture"
+    >
+      {/* Hero Section with Login/Register */}
       <Paper
         sx={{
           position: 'relative',
           backgroundColor: 'grey.800',
           color: 'white',
-          mb: 6,
+          mb: 4,
           backgroundSize: 'cover',
           backgroundRepeat: 'no-repeat',
           backgroundPosition: 'center',
           backgroundImage: 'linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url(https://images.unsplash.com/photo-1500937386664-56d1dfef3854?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80)',
-          minHeight: '60vh',
+          minHeight: '40vh',
           display: 'flex',
-          alignItems: 'center'
+          alignItems: 'center',
+          borderRadius: 3
         }}
       >
-        <Box
-          sx={{
-            position: 'absolute',
-            top: 0,
-            bottom: 0,
-            right: 0,
-            left: 0,
-            backgroundColor: 'rgba(0,0,0,.3)',
-          }}
-        />
-        <Container 
-          maxWidth="lg" 
-          sx={{ 
-            position: 'relative', 
-            py: { xs: 6, md: 10 },
-            textAlign: 'center'
-          }}
-        >
+        <Container maxWidth="lg" sx={{ py: 6, textAlign: 'center' }}>
           <Typography
             component="h1"
             variant={isMobile ? "h3" : "h2"}
@@ -184,6 +154,7 @@ const LandingPage = () => {
             Your comprehensive digital farming management solution. 
             Streamline operations, track performance, and maximize yields with our intuitive platform.
           </Typography>
+          
           <Stack 
             direction={{ xs: 'column', sm: 'row' }} 
             spacing={2} 
@@ -197,6 +168,7 @@ const LandingPage = () => {
             <Button
               variant="contained"
               size="large"
+              startIcon={<LoginIcon />}
               onClick={() => navigate('/login')}
               sx={{ 
                 minWidth: 140,
@@ -211,6 +183,7 @@ const LandingPage = () => {
             <Button
               variant="outlined"
               size="large"
+              startIcon={<RegisterIcon />}
               onClick={() => navigate('/register')}
               sx={{ 
                 minWidth: 140,
@@ -233,7 +206,7 @@ const LandingPage = () => {
       </Paper>
 
       {/* Features Section */}
-      <Container maxWidth="lg" sx={{ py: 6, flex: 1 }}>
+      <Box sx={{ mb: 4 }}>
         <Typography
           component="h2"
           variant={isMobile ? "h4" : "h3"}
@@ -241,7 +214,7 @@ const LandingPage = () => {
           color="text.primary"
           gutterBottom
           sx={{ 
-            mb: 6,
+            mb: 4,
             fontWeight: 600,
             maxWidth: '600px',
             mx: 'auto'
@@ -250,103 +223,98 @@ const LandingPage = () => {
           Why Choose NHFarming?
         </Typography>
         
-        <Grid 
-          container 
-          spacing={4} 
-          sx={{ 
-            mb: 8,
-            justifyContent: 'center'
-          }}
-        >
+        <Grid container spacing={3}>
           {features.map((feature, index) => (
-            <Grid xs={12} sm={6} md={4} key={index}>
-              <FeatureCard {...feature} />
+            <Grid item xs={12} sm={6} md={4} key={index}>
+              <FeatureCard
+                {...feature}
+                onClick={() => handleFeatureClick(feature)}
+              />
             </Grid>
           ))}
         </Grid>
+      </Box>
 
-        {/* Call to Action */}
-        <Card 
+      {/* Call to Action */}
+      <Paper 
+        sx={{ 
+          textAlign: 'center', 
+          py: 6, 
+          px: { xs: 2, md: 4 },
+          maxWidth: '800px',
+          mx: 'auto',
+          bgcolor: 'primary.50',
+          border: '1px solid',
+          borderColor: 'primary.200',
+          borderRadius: 3
+        }}
+      >
+        <Typography 
+          variant={isMobile ? "h5" : "h4"} 
+          component="h3" 
+          gutterBottom
           sx={{ 
-            textAlign: 'center', 
-            py: 6, 
-            px: { xs: 2, md: 4 },
-            maxWidth: '800px',
-            mx: 'auto',
-            bgcolor: 'primary.50',
-            border: '1px solid',
-            borderColor: 'primary.200'
+            fontWeight: 600,
+            mb: 2
           }}
         >
-          <CardContent>
-            <Typography 
-              variant={isMobile ? "h5" : "h4"} 
-              component="h3" 
-              gutterBottom
-              sx={{ 
-                fontWeight: 600,
-                mb: 2
-              }}
-            >
-              Ready to Transform Your Farming Operations?
-            </Typography>
-            <Typography 
-              variant="body1" 
-              color="text.secondary" 
-              paragraph 
-              sx={{ 
-                mb: 4,
-                maxWidth: '600px',
-                mx: 'auto',
-                lineHeight: 1.7
-              }}
-            >
-              Join thousands of farmers who have already digitized their operations with NHFarming.
-              Start your free trial today and experience the future of farming management.
-            </Typography>
-            <Stack 
-              direction={{ xs: 'column', sm: 'row' }} 
-              spacing={2} 
-              justifyContent="center" 
-              sx={{ 
-                flexWrap: 'wrap', 
-                gap: 2
-              }}
-            >
-              <Button
-                variant="contained"
-                size="large"
-                onClick={() => navigate('/register')}
-                startIcon={<Agriculture />}
-                sx={{ 
-                  minWidth: 160,
-                  py: 1.5,
-                  px: 3,
-                  fontSize: '1.1rem',
-                  fontWeight: 600
-                }}
-              >
-                Get Started
-              </Button>
-              <Button
-                variant="outlined"
-                size="large"
-                onClick={() => navigate('/login')}
-                sx={{ 
-                  minWidth: 160,
-                  py: 1.5,
-                  px: 3,
-                  fontSize: '1.1rem',
-                  fontWeight: 600
-                }}
-              >
-                Sign In
-              </Button>
-            </Stack>
-          </CardContent>
-        </Card>
-      </Container>
-    </Box>
+          Ready to Transform Your Farming Operations?
+        </Typography>
+        <Typography 
+          variant="body1" 
+          color="text.secondary" 
+          paragraph 
+          sx={{ 
+            mb: 4,
+            maxWidth: '600px',
+            mx: 'auto',
+            lineHeight: 1.7
+          }}
+        >
+          Join thousands of farmers who have already digitized their operations with NHFarming.
+          Start your free trial today and experience the future of farming management.
+        </Typography>
+        <Stack 
+          direction={{ xs: 'column', sm: 'row' }} 
+          spacing={2} 
+          justifyContent="center" 
+          sx={{ 
+            flexWrap: 'wrap', 
+            gap: 2
+          }}
+        >
+          <Button
+            variant="contained"
+            size="large"
+            onClick={() => navigate('/register')}
+            startIcon={<Agriculture />}
+            sx={{ 
+              minWidth: 160,
+              py: 1.5,
+              px: 3,
+              fontSize: '1.1rem',
+              fontWeight: 600
+            }}
+          >
+            Get Started
+          </Button>
+          <Button
+            variant="outlined"
+            size="large"
+            onClick={() => navigate('/login')}
+            sx={{ 
+              minWidth: 160,
+              py: 1.5,
+              px: 3,
+              fontSize: '1.1rem',
+              fontWeight: 600
+            }}
+          >
+            Sign In
+          </Button>
+        </Stack>
+      </Paper>
+    </PageLayout>
   );
 };
 

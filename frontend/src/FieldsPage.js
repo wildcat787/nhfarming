@@ -16,7 +16,7 @@ import HistoryIcon from '@mui/icons-material/History';
 import AgricultureIcon from '@mui/icons-material/Agriculture';
 import WaterIcon from '@mui/icons-material/Water';
 import TerrainIcon from '@mui/icons-material/Terrain';
-import PageLayout, { SectionLayout, CardLayout } from './components/PageLayout';
+import PageLayout, { ContentCard, DataCard, EmptyState } from './components/PageLayout';
 
 // Google Maps component
 const GoogleMap = ({ center, border, height = 400, onMapClick, isDrawing = false, zoomToBorder = false }) => {
@@ -543,101 +543,90 @@ export default function FieldsPage() {
   };
 
   const FieldCard = ({ field }) => (
-    <CardLayout>
-      <Box sx={{ flexGrow: 1 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-          <AgricultureIcon sx={{ mr: 1, color: 'primary.main' }} />
-          <Typography variant="h6" component="h2" sx={{ fontWeight: 'bold' }}>
-            {field.name}
+    <DataCard
+      icon={AgricultureIcon}
+      title={field.name}
+      subtitle={field.farm_name ? `Farm: ${field.farm_name}` : undefined}
+      chips={[
+        {
+          label: `${field.crop_count || 0} crops`,
+          color: 'primary',
+          variant: 'outlined',
+          icon: <AgricultureIcon />
+        },
+        {
+          label: `${field.application_count || 0} applications`,
+          color: 'secondary',
+          variant: 'outlined',
+          icon: <HistoryIcon />
+        }
+      ]}
+      actions={
+        <>
+          <IconButton 
+            color="primary" 
+            onClick={() => handleViewHistory(field)} 
+            title="View History"
+            size="small"
+          >
+            <HistoryIcon />
+          </IconButton>
+          <IconButton 
+            color="primary" 
+            onClick={() => handleViewMap(field)} 
+            title={field.border_coordinates ? "View Map (Zoom to Field)" : "View Map"}
+            size="small"
+          >
+            <MapIcon />
+          </IconButton>
+          <IconButton 
+            color="primary" 
+            onClick={() => handleEdit(field)}
+            title="Edit"
+            size="small"
+          >
+            <EditIcon />
+          </IconButton>
+          <IconButton 
+            color="error" 
+            onClick={() => handleDelete(field)}
+            title="Delete"
+            size="small"
+          >
+            <DeleteIcon />
+          </IconButton>
+        </>
+      }
+    >
+      <Grid container spacing={1} sx={{ mb: 2 }}>
+        <Grid item xs={6}>
+          <Typography variant="body2" color="text.secondary">
+            Area: <strong>{field.area} {field.area_unit}</strong>
           </Typography>
-        </Box>
-        
-        {field.farm_name && (
-          <Typography variant="body2" color="primary" sx={{ mb: 1, fontWeight: 'medium' }}>
-            Farm: {field.farm_name}
-          </Typography>
-        )}
-        
-        <Grid container spacing={1} sx={{ mb: 2 }}>
-          <Grid item xs={6}>
-            <Typography variant="body2" color="text.secondary">
-              Area: <strong>{field.area} {field.area_unit}</strong>
-            </Typography>
-          </Grid>
-          <Grid item xs={6}>
-            <Typography variant="body2" color="text.secondary">
-              Location: <strong>{field.location || 'N/A'}</strong>
-            </Typography>
-          </Grid>
-          <Grid item xs={6}>
-            <Typography variant="body2" color="text.secondary">
-              Soil: <strong>{field.soil_type || 'N/A'}</strong>
-            </Typography>
-          </Grid>
-          <Grid item xs={6}>
-            <Typography variant="body2" color="text.secondary">
-              Irrigation: <strong>{field.irrigation_type || 'N/A'}</strong>
-            </Typography>
-          </Grid>
         </Grid>
-        
-        <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
-          <Chip 
-            icon={<AgricultureIcon />}
-            label={`${field.crop_count || 0} crops`} 
-            size="small" 
-            variant="outlined"
-          />
-          <Chip 
-            icon={<HistoryIcon />}
-            label={`${field.application_count || 0} applications`} 
-            size="small" 
-            variant="outlined"
-          />
-        </Box>
-        
-        {field.notes && (
-          <Typography variant="body2" sx={{ mt: 1, fontStyle: 'italic' }}>
-            {field.notes}
+        <Grid item xs={6}>
+          <Typography variant="body2" color="text.secondary">
+            Location: <strong>{field.location || 'N/A'}</strong>
           </Typography>
-        )}
-      </Box>
+        </Grid>
+        <Grid item xs={6}>
+          <Typography variant="body2" color="text.secondary">
+            Soil: <strong>{field.soil_type || 'N/A'}</strong>
+          </Typography>
+        </Grid>
+        <Grid item xs={6}>
+          <Typography variant="body2" color="text.secondary">
+            Irrigation: <strong>{field.irrigation_type || 'N/A'}</strong>
+          </Typography>
+        </Grid>
+      </Grid>
       
-      <Box sx={{ display: 'flex', justifyContent: 'space-around', mt: 'auto', pt: 2 }}>
-        <IconButton 
-          color="primary" 
-          onClick={() => handleViewHistory(field)} 
-          title="View History"
-          size="small"
-        >
-          <HistoryIcon />
-        </IconButton>
-        <IconButton 
-          color="primary" 
-          onClick={() => handleViewMap(field)} 
-          title={field.border_coordinates ? "View Map (Zoom to Field)" : "View Map"}
-          size="small"
-        >
-          <MapIcon />
-        </IconButton>
-        <IconButton 
-          color="primary" 
-          onClick={() => handleEdit(field)}
-          title="Edit"
-          size="small"
-        >
-          <EditIcon />
-        </IconButton>
-        <IconButton 
-          color="error" 
-          onClick={() => handleDelete(field)}
-          title="Delete"
-          size="small"
-        >
-          <DeleteIcon />
-        </IconButton>
-      </Box>
-    </CardLayout>
+      {field.notes && (
+        <Typography variant="body2" sx={{ mt: 1, fontStyle: 'italic' }}>
+          {field.notes}
+        </Typography>
+      )}
+    </DataCard>
   );
 
   const TabPanel = ({ children, value, index }) => (
@@ -652,7 +641,7 @@ export default function FieldsPage() {
       subtitle="Manage your farm paddocks and field locations"
     >
       {showForm && (
-        <SectionLayout title={editField ? 'Edit Field' : 'Add New Field'}>
+        <ContentCard title={editField ? 'Edit Field' : 'Add New Field'}>
           <Box component="form" onSubmit={editField ? handleUpdate : handleAdd}>
           <Grid container spacing={3}>
             
@@ -949,21 +938,21 @@ export default function FieldsPage() {
             </Grid>
           </Grid>
         </Box>
-        </SectionLayout>
+        </ContentCard>
       )}
 
       {mapDrawing && (
-        <SectionLayout title="Draw Field Border">
+        <ContentCard title="Draw Field Border">
           <GoogleMap 
             height={300}
             isDrawing={true}
             onMapClick={handleMapClick}
           />
-        </SectionLayout>
+        </ContentCard>
       )}
 
       {selectedField && (
-        <SectionLayout title={`${selectedField.name} - Details`}>
+        <ContentCard title={`${selectedField.name} - Details`}>
           <Tabs value={activeTab} onChange={(e, newValue) => setActiveTab(newValue)}>
             <Tab label="Overview" />
             <Tab label="History" />
@@ -973,7 +962,7 @@ export default function FieldsPage() {
           <TabPanel value={activeTab} index={0}>
             <Grid container spacing={3}>
               <Grid item xs={12} md={6}>
-                <CardLayout>
+                <DataCard>
                   <Typography variant="h6" gutterBottom>Field Information</Typography>
                   <List dense>
                     <ListItem>
@@ -1005,10 +994,10 @@ export default function FieldsPage() {
                       />
                     </ListItem>
                   </List>
-                </CardLayout>
+                </DataCard>
               </Grid>
               <Grid item xs={12} md={6}>
-                <CardLayout>
+                <DataCard>
                   <Typography variant="h6" gutterBottom>Statistics</Typography>
                   <List dense>
                     <ListItem>
@@ -1026,7 +1015,7 @@ export default function FieldsPage() {
                       />
                     </ListItem>
                   </List>
-                </CardLayout>
+                </DataCard>
               </Grid>
             </Grid>
           </TabPanel>
@@ -1095,10 +1084,10 @@ export default function FieldsPage() {
               zoomToBorder={zoomToBorder}
             />
           </TabPanel>
-        </SectionLayout>
+        </ContentCard>
       )}
 
-      <SectionLayout title="Your Fields">
+      <ContentCard title="Your Fields">
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
           <Typography variant="h6">Fields ({fields.length})</Typography>
           <Button
@@ -1138,7 +1127,7 @@ export default function FieldsPage() {
             ))}
           </Grid>
         )}
-      </SectionLayout>
+      </ContentCard>
 
       <Snackbar
         open={snackbar.open}
