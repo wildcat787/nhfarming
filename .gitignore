@@ -15,9 +15,10 @@ frontend/dist/
 .env.test.local
 .env.production.local
 
-# Local SQLite (use Turso in production; do not commit DB binaries)
-backend/farm.db
-backend/*-restored-*.db
+# Database files (excluding farm.db for deployment)
+# *.db
+# *.sqlite
+# *.sqlite3
 
 # Logs
 *.log
