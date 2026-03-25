@@ -1,5 +1,18 @@
 // API configuration for development and production
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+// REACT_APP_API_URL: full base including /api (e.g. http://localhost:3001/api)
+// REACT_APP_API_ORIGIN: scheme+host only (e.g. https://nhfarming-api.onrender.com) — /api is appended (Render blueprint)
+function resolveApiBase() {
+  const explicit = process.env.REACT_APP_API_URL;
+  if (explicit) {
+    return explicit.replace(/\/$/, '');
+  }
+  const origin = process.env.REACT_APP_API_ORIGIN;
+  if (origin) {
+    return `${origin.replace(/\/$/, '')}/api`;
+  }
+  return 'http://localhost:3001/api';
+}
+const API_URL = resolveApiBase();
 
 export function getToken() {
   return localStorage.getItem('token');

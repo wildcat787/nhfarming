@@ -1,72 +1,80 @@
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const fs = require('fs');
 require('dotenv').config();
 
-// Create database connection with environment variable support
-const dbPath = process.env.DB_PATH 
-  ? path.resolve(__dirname, process.env.DB_PATH)
-  : path.join(__dirname, 'farm.db');
+const tursoUrl = (process.env.TURSO_DATABASE_URL || '').trim();
+const tursoToken = (process.env.TURSO_AUTH_TOKEN || '').trim();
+const useLibsql = Boolean(tursoUrl && tursoToken);
 
-console.log(`Database path: ${dbPath}`);
+let db;
 
-// Ensure database directory exists
-const fs = require('fs');
-const dbDir = path.dirname(dbPath);
-if (!fs.existsSync(dbDir)) {
-  fs.mkdirSync(dbDir, { recursive: true });
-}
+if (useLibsql) {
+  const { createClient } = require('@libsql/client');
+  const LibsqlSqliteAdapter = require('./libsql-sqlite-adapter');
+  const client = createClient({ url: tursoUrl, authToken: tursoToken });
+  db = new LibsqlSqliteAdapter(client);
+  console.log('Using online database (Turso / libSQL). Local farm.db is not used.');
+} else {
+  const sqlite3 = require('sqlite3').verbose();
 
-const db = new sqlite3.Database(dbPath, (err) => {
-  if (err) {
-    console.error('Error opening database:', err.message);
-    console.error('Database path:', dbPath);
-    console.error('Error code:', err.code);
-    
-    // Try to create a new database if the current one is corrupted
-    if (err.code === 'SQLITE_CORRUPT' || err.code === 'SQLITE_NOTADB') {
-      console.log('Database appears to be corrupted, attempting to recreate...');
-      try {
-        const fs = require('fs');
-        if (fs.existsSync(dbPath)) {
-          fs.unlinkSync(dbPath);
-          console.log('Removed corrupted database file');
-        }
-        
-        // Create a new database connection
-        const newDb = new sqlite3.Database(dbPath, (newErr) => {
-          if (newErr) {
-            console.error('Failed to create new database:', newErr.message);
-          } else {
-            console.log('Successfully created new database');
-          }
-        });
-        
-        // Replace the global db reference
-        Object.assign(db, newDb);
-      } catch (recreateErr) {
-        console.error('Failed to recreate database:', recreateErr.message);
-      }
-    }
-  } else {
-    console.log('Connected to the SQLite database.');
+  const dbPath = process.env.DB_PATH
+    ? path.resolve(__dirname, process.env.DB_PATH)
+    : path.join(__dirname, 'farm.db');
+
+  console.log(`Database path: ${dbPath}`);
+
+  const dbDir = path.dirname(dbPath);
+  if (!fs.existsSync(dbDir)) {
+    fs.mkdirSync(dbDir, { recursive: true });
   }
-});
 
-// Force database initialization on startup
-console.log('🔧 Forcing database initialization...');
-setTimeout(() => {
-  console.log('Running database initialization...');
-  const { exec } = require('child_process');
-  exec('node init-db-with-data.js', { cwd: __dirname }, (error, stdout, stderr) => {
-    if (error) {
-      console.error('Database initialization error:', error);
+  db = new sqlite3.Database(dbPath, (err) => {
+    if (err) {
+      console.error('Error opening database:', err.message);
+      console.error('Database path:', dbPath);
+      console.error('Error code:', err.code);
+
+      if (err.code === 'SQLITE_CORRUPT' || err.code === 'SQLITE_NOTADB') {
+        console.log('Database appears to be corrupted, attempting to recreate...');
+        try {
+          if (fs.existsSync(dbPath)) {
+            fs.unlinkSync(dbPath);
+            console.log('Removed corrupted database file');
+          }
+
+          const newDb = new sqlite3.Database(dbPath, (newErr) => {
+            if (newErr) {
+              console.error('Failed to create new database:', newErr.message);
+            } else {
+              console.log('Successfully created new database');
+            }
+          });
+
+          Object.assign(db, newDb);
+        } catch (recreateErr) {
+          console.error('Failed to recreate database:', recreateErr.message);
+        }
+      }
     } else {
-      console.log('Database initialization completed successfully');
-      if (stdout) console.log('Init output:', stdout);
+      console.log('Connected to the SQLite database.');
     }
-    if (stderr) console.error('Init stderr:', stderr);
   });
-}, 5000); // Wait 5 seconds after startup
+
+  console.log('🔧 Forcing database initialization...');
+  setTimeout(() => {
+    console.log('Running database initialization...');
+    const { exec } = require('child_process');
+    exec('node init-db-with-data.js', { cwd: __dirname }, (error, stdout, stderr) => {
+      if (error) {
+        console.error('Database initialization error:', error);
+      } else {
+        console.log('Database initialization completed successfully');
+        if (stdout) console.log('Init output:', stdout);
+      }
+      if (stderr) console.error('Init stderr:', stderr);
+    });
+  }, 5000);
+}
 
 // Enable foreign key constraints
 db.run('PRAGMA foreign_keys = ON');

@@ -1,45 +1,34 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# After connect: Dashboard → set TURSO_DATABASE_URL + TURSO_AUTH_TOKEN on nhfarming-api (required for persistent data).
 services:
-  # Backend API Service
   - type: web
-    name: nhfarming-backend
-    env: node
+    name: nhfarming-api
+    runtime: node
     plan: free
+    region: oregon
     rootDir: backend
-    buildCommand: npm install && node init-db-with-data.js && node fix-db-schema.js
-    startCommand: PORT=3001 npm start
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
     envVars:
-      - key: NODE_VERSION
-        value: 20
       - key: NODE_ENV
         value: production
       - key: JWT_SECRET
         generateValue: true
-      - key: FRONTEND_URL
-        value: https://nhfarming-frontend.onrender.com
-      # Optional: Weather station configuration
-      # - key: ECOWITT_LOCAL_URL
-      #   value: http://YOUR_STATION_IP
-      # - key: ECOWITT_APP_KEY
-      #   value: your_application_key
-      # - key: ECOWITT_USER_API_KEY
-      #   value: your_api_key
-      # - key: ECOWITT_DEVICE_MAC
-      #   value: your_device_mac
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
 
-    healthCheckPath: /health
-    autoDeploy: true
-
-  # Frontend Static Site
   - type: web
-    name: nhfarming-frontend
-    env: static
-    plan: free
+    name: nhfarming-web
+    runtime: static
     rootDir: frontend
     buildCommand: npm install && npm run build
-    staticPublishPath: build
+    staticPublishPath: frontend/build
     envVars:
-      - key: NODE_VERSION
-        value: 20
-      - key: REACT_APP_API_URL
-        value: https://nhfarming-backend.onrender.com/api
-    autoDeploy: true 
+      - key: REACT_APP_API_ORIGIN
+        fromService:
+          name: nhfarming-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL

@@ -268,7 +268,8 @@ db.serialize(() => {
 
   // Insert default admin user
   console.log('Inserting default admin user...');
-  const bcrypt = require('bcrypt');
+  // Use bcryptjs (already in dependencies) to avoid native bcrypt install issues on Windows.
+  const bcrypt = require('bcryptjs');
   const hashedPassword = bcrypt.hashSync('admin123', 10);
   
   db.run(`
